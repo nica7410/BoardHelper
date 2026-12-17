@@ -1,0 +1,28 @@
+<!doctype html>
+<html lang="ko">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width,initial-scale=1">
+  <title>BoardHelper · 정글 학습 게시판</title>
+  <link rel="stylesheet" href="/static/style.css">
+  <script defer src="/static/app.js"></script>
+</head>
+<body>
+  <svg class="symbols" xmlns="http://www.w3.org/2000/svg" aria-hidden="true">
+    <symbol id="spark" viewBox="0 0 24 24"><path d="M10 4Q10 12 2 13Q10 14 10 22Q11 14 19 13Q11 12 10 4ZM19 1V7M16 4H22"/></symbol>
+    <symbol id="edit" viewBox="0 0 24 24"><path d="M4 16 17 3q1-1 2 0l2 2q1 1 0 2L8 20l-5 1zM14 6l4 4"/></symbol>
+    <symbol id="search" viewBox="0 0 24 24"><circle cx="10" cy="10" r="7"/><path d="m15 15 6 6"/></symbol>
+    <symbol id="chat" viewBox="0 0 24 24"><path d="M5 4h14a2 2 0 0 1 2 2v10a2 2 0 0 1-2 2h-9l-6 4v-4q-1 0-1-2V6a2 2 0 0 1 2-2Z"/></symbol>
+    <symbol id="arrow" viewBox="0 0 24 24"><path d="M4 12h16m-7-7 7 7-7 7"/></symbol>
+    <symbol id="back" viewBox="0 0 24 24"><path d="M20 12H4m7 7-7-7 7-7"/></symbol>
+  </svg>
+  <header><div class="wrap bar">
+    <a class="brand" href="#/"><svg viewBox="0 0 40 40" aria-hidden="true"><path fill="#5449ee" d="M3 11Q3 3 11 3h18q8 0 8 8v14q0 8-8 8H17L6 39v-7q-3-2-3-7Z"/><path fill="white" d="M18 7q0 10-10 11 10 1 10 11 1-10 11-11-10-1-11-11Z"/><circle cx="29" cy="10" r="2.5" fill="#c0ffce"/></svg>BoardHelper</a>
+    <nav><a href="#/" id="boardNav">게시판</a><a href="#/ask" id="askNav">AI 도우미</a></nav>
+    <span id="mode"></span>
+    <a class="primary" href="#/write"><svg class="icon"><use href="#edit"/></svg>글쓰기</a>
+  </div></header>
+  <main class="wrap" id="main"></main>
+  <div id="notice" role="status" hidden></div>
+</body>
+</html>

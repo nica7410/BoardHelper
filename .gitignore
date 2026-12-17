@@ -1,0 +1,16 @@
+# 비밀 값: API 키는 .env에만 두고 절대 올리지 않는다
+.env
+.env.*
+!.env.example
+.models/
+*.db-*
+
+# Python
+__pycache__/
+*.pyc
+.venv/
+venv/
+
+# 실행 중 생기는 파일
+*.db
+logs/
