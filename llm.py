@@ -29,6 +29,15 @@ class GenerationError(Exception):
     pass
 
 
+def remaining():
+    """UI 표시와 라우팅용 값이다. 실제 호출 제한은 _reserve에서 다시 확인한다."""
+    if not ENABLED or not os.getenv("GEMINI_API_KEY") or MODEL != "gemini-3.1-flash-lite":
+        return 0
+    with closing(get_connection()) as conn:
+        row = conn.execute("SELECT attempts FROM usage_daily WHERE day=date('now')").fetchone()
+    return max(0, LIMIT - (row[0] if row else 0))
+
+
 def _reserve():
     # 자정 전후와 여러 프로세스의 동시 호출도 DB에서 원자적으로 처리한다.
     with closing(get_connection()) as conn, conn:
@@ -49,8 +58,9 @@ def _request(task, payload, config):
     key = os.getenv("GEMINI_API_KEY")
     if not ENABLED or not key or MODEL != "gemini-3.1-flash-lite":
         raise GenerationError("Flash-Lite 사용 설정을 확인하세요.")
-    prompt = json.dumps(payload, ensure_ascii=False)
-    if len(prompt) > 12000:
+    # 함수 호출 이력은 모델의 서명과 호출 ID를 보존하기 위해 Content 그대로 보낸다.
+    prompt = payload if isinstance(payload, list) else json.dumps(payload, ensure_ascii=False)
+    if isinstance(prompt, str) and len(prompt) > 12000:
         raise GenerationError("입력이 너무 깁니다.")
     options = types.HttpOptions(timeout=20000, retry_options=types.HttpRetryOptions(attempts=1))
     for attempt in range(2):
@@ -58,7 +68,11 @@ def _request(task, payload, config):
         log("gemini", task=task, model=MODEL, attempt=attempt + 1)
         try:
             with genai.Client(api_key=key, vertexai=False, http_options=options) as client:
-                return client.models.generate_content(model=MODEL, contents=prompt, config=config)
+                response = client.models.generate_content(model=MODEL, contents=prompt, config=config)
+                usage = getattr(response, "usage_metadata", None)
+                log("gemini_result", task=task, model=MODEL,
+                    tokens=getattr(usage, "total_token_count", None))
+                return response
         except errors.APIError as exc:
             log("gemini_error", code=exc.code)
             if exc.code == 429 and not attempt:

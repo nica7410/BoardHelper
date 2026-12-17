@@ -100,7 +100,7 @@ function result(data) {
     ${data.warning ? `<p>${esc(data.warning)}</p>` : ''}
     ${data.sources?.length ? '<h3>참고 게시글</h3>' + data.sources.map(s =>
       `<a href="#/post/${s.id}">#${s.id} · ${esc(s.title)} ${s.score ? '<small>유사도 '+s.score.toFixed(3)+'</small>':''}</a>`).join('') : ''}
-    ${data.related_excerpt ? `<blockquote>${esc(data.related_excerpt)}</blockquote>`:''}
+    ${data.related_excerpt ? `<blockquote>#${data.read_ids[0]} · ${esc(data.related_excerpt)}</blockquote>`:''}
     ${suggestion ? `<h3>추천 제목과 태그</h3><p>${esc(suggestion.title)}</p><div class="tags">${suggestion.tags.map(tag).join('')}</div>`:''}
     ${data.tools ? `<footer>사용 도구 · ${data.tools.map(esc).join(' → ')}</footer>`:''}</div>`
 }
@@ -111,6 +111,7 @@ async function busy(button, fn) {
   button.textContent = '처리 중…'
   try { await fn() } catch (err) { notify(err.message) }
   finally { button.disabled=false; button.innerHTML=old }
+  await updateMode().catch(() => notify('남은 호출 수를 확인할 수 없습니다.'))
 }
 
 function detail(p) {
@@ -192,10 +193,14 @@ function write() {
   }
 }
 
+function modeHint() {
+  return mode==='local'?'로컬 검색과 원문 발췌로 답합니다. 외부 API를 호출하지 않습니다.':'Flash-Lite 사용 중입니다. 질문과 관련 글이 Google로 전송될 수 있습니다.'
+}
+
 let initialQuestion = ''
 function assistant() {
   main.innerHTML = `<div class="narrow">${listLink}<div class="card pad">
-   <h1>AI 도우미</h1><p>${mode==='local'?'로컬 검색과 원문 발췌로 답합니다. 외부 API를 호출하지 않습니다.':'Flash-Lite 사용 중입니다. 질문과 관련 글이 Google로 전송될 수 있습니다.'}</p>
+   <h1>AI 도우미</h1><p id="modeHint">${modeHint()}</p>
    <form id="ask"><textarea required maxlength="1000" aria-label="질문" placeholder="질문이나 글쓰기 요청을 입력해 주세요"></textarea>
    <div class="actions"><select aria-label="답변 방식"><option value="agent">자동 판단</option><option value="rag">게시글 근거 검색</option></select>
    <button class="primary">${icon('spark')} 질문하기</button></div></form>
@@ -238,10 +243,14 @@ async function route() {
   }
 }
 
-api('status').then(status=>{
+async function updateMode() {
+  const status = await api('status')
   mode = status.mode
-  $('#mode').textContent = mode==='local'?'로컬 모드':'Flash-Lite'
-}).catch(()=>notify('서버 연결을 확인해 주세요.')).finally(()=>{
+  if ($('#modeHint')) $('#modeHint').textContent = modeHint()
+  $('#mode').textContent = mode==='local'?'로컬 모드':`Flash-Lite · ${status.remaining}회 남음`
+  $('#mode').title = '이 앱의 UTC 일일 호출 제한 기준'
+}
+updateMode().catch(()=>notify('서버 연결을 확인해 주세요.')).finally(()=>{
   window.onhashchange = route
   route()
 })

@@ -64,6 +64,32 @@ class BoardTest(unittest.TestCase):
             self.assertFalse(json.loads(result[0].text)["ok"])
         asyncio.run(check())
 
+    def test_review_feedback(self):
+        """실제 MCP 서버가 읽은 본문이 두 번째 모델 입력에 전달되는지 확인한다."""
+        from google.genai import types
+        from types import SimpleNamespace
+        from agent.runner import run
+
+        def respond(task, history, config):
+            self.assertEqual(task, "review")
+            self.assertTrue(config["automatic_function_calling"]["disable"])
+            if len(history) == 1:
+                call = types.FunctionCall(name="get_post", args={"post_id": 2}, id="read-2")
+                content = types.ModelContent(parts=[types.Part(function_call=call)])
+                return SimpleNamespace(function_calls=[call], candidates=[SimpleNamespace(content=content)])
+            observed = history[-1].parts[0].function_response
+            self.assertEqual(observed.id, "read-2")
+            self.assertIn("TLB", observed.response["body"])
+            verdict = dict(duplicate=True, reason="2번 글과 같은 질문", title="문맥 교환 비용", tags=["OS"])
+            return SimpleNamespace(function_calls=[types.FunctionCall(name="finish_review", args=verdict)])
+
+        with patch.object(llm, "remaining", return_value=3), patch.object(llm, "_request", respond):
+            result = run(RELATED[1], action="detect_duplicate")
+        self.assertEqual(result["read_ids"], [2])
+        self.assertEqual(result["tools"], ["detect_duplicate", "get_post"])
+        self.assertEqual(result["suggestion"]["tags"], ["OS"])
+        self.assertEqual(result["warnings"], [])
+
     def test_flash_lite_mock(self):
         from google.genai import types
         from agent.runner import run

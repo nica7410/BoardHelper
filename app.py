@@ -23,7 +23,9 @@ def home():
 
 @app.get("/api/status")
 def status():
-    return jsonify(mode=llm.MODEL if llm.ENABLED else "local")
+    left = llm.remaining()
+    return jsonify(mode=llm.MODEL if left else "local", remaining=left, limit=llm.LIMIT,
+                   enabled=llm.ENABLED)
 
 
 def _refresh(post_id):
